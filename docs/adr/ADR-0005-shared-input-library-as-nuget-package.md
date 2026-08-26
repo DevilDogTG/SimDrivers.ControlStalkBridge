@@ -1,7 +1,7 @@
 # ADR-0005: Share input infrastructure via a separate NuGet-published library
 
 **Date:** 2026-08-26
-**Status:** accepted — with a blocking prerequisite (see Licensing)
+**Status:** accepted
 **Deciders:** Supawat Tanmanee (project owner)
 
 ## Context
@@ -67,46 +67,47 @@ It publishes two packages:
 The full extraction manifest and the setup/sync procedure live in the plan asset
 `plan/v1-ets2-stalk-bridge/assets/shared-library-extraction-guide.md` in the brains repo.
 
-## Licensing — blocking prerequisite
+## Licensing
 
-**JoystickGremlinSharp is GPL-3.0-only, and declares itself a derivative work.** Every source
-file carries `// SPDX-License-Identifier: GPL-3.0-only`, and `licenses/joystick-gremlin.txt`
-states the C# rewrite "is also distributed under GPL-3.0 in accordance with the licence terms
-of the original work" — the original being WhiteMagic's Python JoystickGremlin.
+`DMNSN.InputKit` is licensed **MIT**.
 
-Consequences that bear directly on this project:
+The context that made this a decision rather than a default: JoystickGremlinSharp, the source
+of the extracted code, is **GPL-3.0-only**. Every file carries
+`// SPDX-License-Identifier: GPL-3.0-only`, and `licenses/joystick-gremlin.txt` states the C#
+rewrite "is also distributed under GPL-3.0 in accordance with the licence terms of the original
+work" — the original being WhiteMagic's Python JoystickGremlin. Had the extracted subset stayed
+GPL-3.0, it would have propagated across linking and made ControlStalkBridge GPL-3.0 too,
+rendering the deferred per-module paid licences unenforceable in practice.
 
-1. **GPL-3.0 propagates across linking.** A GPL-3.0 shared package makes ControlStalkBridge
-   GPL-3.0 too — full corresponding source must be offered to anyone who receives a binary.
-2. **Per-module paid licences with expiry are not practically enforceable under GPL-3.0.**
-   Selling GPL software is permitted, but recipients receive source and the right to
-   redistribute, so a licence-key gate does not hold. This directly contradicts the
-   (deferred, not abandoned) monetisation intent in `concept-v1.md`.
-3. **`dill.dll` is WhiteMagic's work**, bundled and attributed as GPL-3.0. Anything depending
-   on DILL is hard-blocked for a non-GPL product — the managed binding code is separable, the
-   native library is not.
-4. **The test suite uses FluentAssertions**, which is under the Xceed Community License —
-   **non-commercial use only**. It must be replaced before any commercial use, in whichever
-   repositories carry it forward.
+**The project owner, as rights holder, has determined that the extracted C# is his own
+independent rewrite rather than a derivative of the Python original, and licenses it MIT**
+(2026-08-26). That determination is his to make and is recorded here as the basis for the
+licence; this ADR does not attempt to reach it independently.
 
-Two coherent outcomes:
+Consequences of MIT:
 
-- **Outcome 1 — everything stays GPL-3.0.** InputKit is GPL-3.0, ControlStalkBridge becomes
-  GPL-3.0. Zero legal work, maximum reuse. The paid-module plan is abandoned, not deferred.
-- **Outcome 2 — the extracted subset is relicensed permissively** (MIT, or dual MIT/GPL).
-  ControlStalkBridge stays free to be closed-source and commercial later. Requires
-  establishing that the specific extracted files are the owner's independent work and not
-  derivative of the GPL original.
+- ControlStalkBridge is free to be closed-source and commercial later; the deferred
+  monetisation path in `concept-v1.md` stays open.
+- MIT is GPL-compatible, so JoystickGremlinSharp can consume InputKit while remaining GPL-3.0.
+  Relicensing the extracted subset does **not** change JGS's own licence, and is not intended
+  to — the two coexist.
+- The library is genuinely reusable by third parties, which makes public nuget.org publication
+  the natural feed choice.
 
-**This ADR selects the structure, not the licence.** The licence choice is the owner's, is not
-a question this record can answer, and — because relicensing after third-party contributions
-arrive is far harder than starting clean — must be settled before the first file is copied.
-If money is genuinely in scope, it warrants professional advice rather than a judgement call
-here.
+Constraints that survive the MIT decision, because they are not about the owner's own code:
 
-The extraction manifest is therefore tiered by licence exposure, and the recommended default
-is to seed InputKit only from files with no GPL native dependency and no Python analogue,
-keeping both outcomes open.
+1. **`dill.dll` is WhiteMagic's work**, bundled and attributed GPL-3.0. It is Tier 3 —
+   excluded — and must stay excluded. ControlStalkBridge does not need it; plain DirectInput 8
+   (`dinput8.dll`, a Microsoft system component) covers stalk reads.
+2. **FluentAssertions is under the Xceed Community License — non-commercial use only.** It must
+   not be carried into InputKit's test suite. Substitutes: Shouldly, AwesomeAssertions, or
+   plain xunit asserts.
+3. **JGS's own attribution text now understates the owner's position.**
+   `licenses/joystick-gremlin.txt` asserts the C# rewrite *is* derivative and GPL-licensed
+   accordingly. A third party reads that as the authoritative statement. It should be reworded
+   in that repository to distinguish *attribution and inspiration* from *derivative-work
+   status* — otherwise the public record contradicts the basis for this MIT relicence. Tracked
+   as a follow-up in the JoystickGremlinSharp project, not here.
 
 ## Consequences
 
@@ -137,8 +138,10 @@ existing event stream; this is additive and does not break JGS.
 
 **Follow-up:**
 
-- Settle the licence question before copying any file.
-- Replace FluentAssertions in any test suite intended for commercial use.
+- ~~Settle the licence question before copying any file.~~ Done 2026-08-26 — MIT.
+- Use a non-FluentAssertions assertion library in InputKit's test suite.
+- Reword `licenses/joystick-gremlin.txt` in JoystickGremlinSharp so the public record matches
+  the owner's position on derivative status.
 - ControlStalkBridge does **not** need DILL — plain DirectInput 8 (`dinput8.dll`, a Microsoft
   system component) covers stalk button and axis reads. Avoiding DILL removes the single most
   encumbered dependency; do not reintroduce it.

@@ -1,6 +1,6 @@
 # Application Concept: SimDrivers.ControlStalkBridge
 
-Version: 2.1
+Version: 2.2
 Supersedes: [concept-v1.md](concept-v1.md)
 Date: 2026-08-26
 
@@ -97,7 +97,7 @@ Any of them can change the design above.
 | Q4 | Does ETS2 expose **absolute bindings** for light mode and wiper steps? | Favourable answer *simplifies*: those two controls skip the reconciliation loop entirely and become direct position→action maps. |
 | Q5 | Which SCS SDK plugin, and **what licence**? | A copyleft licence conflicts with the (deferred) paid-module intent and forces writing our own C++ plugin. |
 | Q6 | Should this be a **standalone app at all**, or a feature of the author's existing JoystickGremlinSharp? | **Resolved 2026-08-26** — shared NuGet library ([ADR-0005](../adr/ADR-0005-shared-input-library-as-nuget-package.md)). Raised Q7. |
-| Q7 | What **licence** does the extracted shared code carry? | **Blocking.** GPL-3.0 propagates across linking, making ControlStalkBridge GPL-3.0 and rendering the deferred paid-module plan unenforceable. |
+| Q7 | What **licence** does the extracted shared code carry? | **Resolved 2026-08-26** — MIT. The owner, as rights holder, determined the extracted C# is his own independent rewrite. Keeps the commercial path open; MIT is GPL-compatible so JoystickGremlinSharp can still consume it. |
 
 ### Q6 — resolved: shared library via NuGet
 
@@ -117,16 +117,19 @@ Two capabilities InputKit must add that JoystickGremlinSharp does not have: **po
 device state** (D1 needs absolute position reads, not just an event stream) and a
 **fail-closed foreground gate** (D7).
 
-### Q7 — the licensing constraint
+### Q7 — resolved: InputKit is MIT
 
 JoystickGremlinSharp is **GPL-3.0-only** and declares itself a derivative of WhiteMagic's
-Python JoystickGremlin. Extracting its code without relicensing makes this project GPL-3.0
-too, which is compatible with everything in v1 but not with the deferred per-module licensing
-in `concept-v1.md`. Additionally `dill.dll` is GPL-3.0 (avoided — plain DirectInput 8 suffices)
-and the test suite's FluentAssertions dependency is non-commercial-use-only.
+Python JoystickGremlin, so extracting its code unchanged would have made this project GPL-3.0
+too — fine for v1, fatal to the deferred per-module licensing in `concept-v1.md`.
 
-The choice — stay GPL-3.0 and drop monetisation, or relicense the extracted subset permissively
-— must be made before any file is copied.
+The owner, as rights holder, determined the extracted C# is his own independent rewrite and
+**licensed `DMNSN.InputKit` MIT** (2026-08-26). The commercial path stays open, and because MIT
+is GPL-compatible, JoystickGremlinSharp can consume the packages while remaining GPL-3.0.
+
+Constraints that survive the decision, being about code the owner does not hold: `dill.dll` is
+WhiteMagic's GPL-3.0 work and stays excluded (plain DirectInput 8 suffices), and
+FluentAssertions is non-commercial-use-only and must not be carried into InputKit.
 
 ## Document Revision
 
@@ -135,3 +138,4 @@ The choice — stay GPL-3.0 and drop monetisation, or relicense the extracted su
    deferred; open questions Q1–Q6 recorded; licensing deferred out of v1; ADRs referenced.
 3. v2.1 — Q6 resolved to a shared NuGet library (ADR-0005); Q7 added, recording the GPL-3.0
    licensing constraint that resolution surfaced.
+4. v2.2 — shared library named `DMNSN.InputKit`; Q7 resolved to MIT.
