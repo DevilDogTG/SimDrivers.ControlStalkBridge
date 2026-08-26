@@ -72,7 +72,7 @@ re-sync of every stateful control against current hardware position, per ADR-000
 - Zero install prerequisites; the app is copy-and-run, matching the v1 "works on my rig" bar.
 - Deferred Linux support has a real path (`uinput`) rather than a rewrite.
 - Not written from scratch: `SendInputKeyboardSimulator` is extracted into the shared
-  `DevDogs.InputKit.Windows` package per [ADR-0005](ADR-0005-shared-input-library-as-nuget-package.md).
+  `DMNSN.InputKit.Windows` package per [ADR-0005](ADR-0005-shared-input-library-as-nuget-package.md).
 
 **Harder:**
 

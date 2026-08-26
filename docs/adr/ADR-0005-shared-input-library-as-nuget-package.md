@@ -51,12 +51,18 @@ Both JGS and ControlStalkBridge depend on published packages.
 consumed by both JGS and ControlStalkBridge (Option B)**, because it removes the duplication
 without coupling the two products' licences or release cadences.
 
-Proposed repository: **`DevilDogTG/DevDogs.InputKit`**, publishing two packages:
+Repository: **`DevilDogTG/DMNSN.InputKit`** (created 2026-08-26), cloned locally to
+`~/Repositories/Dimension/InputKit`. `DMNSN.*` is the owner's namespace for shared,
+cross-cutting infrastructure — `DevDogs` names a *product*, not a namespace, so a library
+several unrelated products consume belongs under `DMNSN.*`. This follows the existing
+`DevilDogTG/DMNSN.IaC.Core` → `~/Repositories/Dimension/Infrastructure/Core` pattern.
+
+It publishes two packages:
 
 | Package | TFM | Contents |
 | --------- | ----- | ---------- |
-| `DevDogs.InputKit.Abstractions` | `net10.0` | Device, input-event, keyboard-simulator, process-monitor, settings and startup contracts. No Windows dependency, so consumer test projects reference it without a Windows TFM, and the deferred Linux goal stays reachable. |
-| `DevDogs.InputKit.Windows` | `net10.0-windows` | `SendInput` keyboard simulator and scan-code catalog, DirectInput 8 device manager, Windows process enumerator/monitor, Windows startup service, JSON settings service, DI extensions. |
+| `DMNSN.InputKit.Abstractions` | `net10.0` | Device, input-event, keyboard-simulator, process-monitor, settings and startup contracts. No Windows dependency, so consumer test projects reference it without a Windows TFM, and the deferred Linux goal stays reachable. |
+| `DMNSN.InputKit.Windows` | `net10.0-windows` | `SendInput` keyboard simulator and scan-code catalog, DirectInput 8 device manager, Windows process enumerator/monitor, Windows startup service, JSON settings service, DI extensions. |
 
 The full extraction manifest and the setup/sync procedure live in the plan asset
 `plan/v1-ets2-stalk-bridge/assets/shared-library-extraction-guide.md` in the brains repo.

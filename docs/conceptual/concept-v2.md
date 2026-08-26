@@ -60,7 +60,7 @@ them.
 | D10 | **Bindings ship as a schema-driven JSON profile** for the MOZA stalk, hand-editable in v1. No in-app rebinding UI yet; the schema exists so v2's UI is additive rather than a rewrite. | — |
 | D11 | **Game modules are a real plugin seam in v1.** Install/uninstall from the app; **restart to apply**. No hot load/unload. No licensing or DRM. | [ADR-0004](../adr/ADR-0004-module-seam-restart-to-apply.md) |
 | D12 | **v1 target is the author's own rig.** No installer, no code signing, no support for untested setups. Public-release engineering is a separate, later plan. | — |
-| D13 | **Shared input infrastructure lives in its own repo**, `DevilDogTG/DevDogs.InputKit`, published as NuGet packages and consumed by both this project and JoystickGremlinSharp. | [ADR-0005](../adr/ADR-0005-shared-input-library-as-nuget-package.md) |
+| D13 | **Shared input infrastructure lives in its own repo**, `DevilDogTG/DMNSN.InputKit`, published as NuGet packages and consumed by both this project and JoystickGremlinSharp. | [ADR-0005](../adr/ADR-0005-shared-input-library-as-nuget-package.md) |
 
 ## Goals
 
@@ -109,7 +109,7 @@ concept's non-novel surface.
 
 The genuinely new work here is the **SCS telemetry adapter, the reconciler, and the stalk
 semantics** (D1, D5, D6). Rather than duplicate the rest or absorb this project into a general
-remapper, the shared infrastructure is extracted into `DevilDogTG/DevDogs.InputKit` and
+remapper, the shared infrastructure is extracted into `DevilDogTG/DMNSN.InputKit` and
 consumed by both products as NuGet packages. See ADR-0005; the extraction manifest and
 setup/sync procedure live in the plan's assets.
 
