@@ -19,21 +19,26 @@ against a single consumer is how plugin APIs get designed wrong.
 ## Options Considered
 
 ### Option A: No module seam in v1 — hardcode ETS2
+
 Build the loop directly, extract a seam later when a second game proves what varies.
+
 - **Pros:** Fastest path to a working bridge. The eventual seam is shaped by two real
   consumers instead of one imagined one.
 - **Cons:** Retrofitting a boundary through working code is real rework, and the owner wants
   the module story to be real rather than aspirational. Rejected by the project owner.
 
 ### Option B: Module seam in v1, licensing deferred
+
 Ship a genuine plugin boundary — manifest, discovery, isolated module assemblies, in-app
 install/uninstall — with no DRM behind it.
+
 - **Pros:** The paid-module path stays open without building any of its infrastructure.
   Forces the ETS2 module to be written against an interface rather than into the core, which
   keeps game-specific assumptions from leaking.
 - **Cons:** Some interface design is speculative until a second game exists.
 
 ### Option C: Module seam and licensing together in v1
+
 - **Pros:** Commercially complete from day one.
 - **Cons:** Requires a licence server, key issuance, offline grace periods, clock-rollback
   handling and tamper resistance — realistically larger than the stalk-sync feature itself,
@@ -42,11 +47,13 @@ install/uninstall — with no DRM behind it.
 On load semantics:
 
 ### Option D: True hot load/unload via collectible `AssemblyLoadContext`
+
 - **Pros:** Install a module and use it immediately.
 - **Cons:** Failed unloads leak assemblies and are notoriously hard to diagnose, for a feature
   a user exercises perhaps twice in the product's life. Rejected as a poor cost/benefit trade.
 
 ### Option E: Install/uninstall in-app, apply on restart
+
 - **Pros:** Simple and robust. Module loading is a startup-time concern with no unload path to
   get wrong.
 - **Cons:** A restart prompt after installing a module.
@@ -66,12 +73,14 @@ input injection, and the shell.
 ## Consequences
 
 **Easier:**
+
 - Game-specific assumptions cannot leak into the core, because the core cannot see them.
 - Adding a second game is an additive change with a known shape.
 - Module loading has no unload path, so no leaked-assembly failure mode exists.
 - Licensing can be added later at the module boundary without disturbing the core.
 
 **Harder:**
+
 - The v1 interface is designed against one consumer and will very likely need revision when a
   second game arrives. This is accepted; the seam's near-term value is enforced separation,
   not a frozen contract.
@@ -80,6 +89,7 @@ input injection, and the shell.
   must fail visibly at startup rather than silently disabling itself.
 
 **Follow-up:**
+
 - Treat the v1 module interface as unstable and version the manifest from the start.
 - Revisit when a second game module is planned; expect to amend or supersede this ADR.
 - Licensing, when it returns, attaches at this boundary — no core changes should be needed.

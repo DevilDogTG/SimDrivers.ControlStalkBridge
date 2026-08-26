@@ -18,27 +18,33 @@ guarantee that, and they differ enormously in cost.
 ## Options Considered
 
 ### Option A: Leave the stalks bound in-game; the bridge only corrects drift
+
 The game reacts to the stalk directly; the bridge observes the result and fixes it afterwards.
+
 - **Pros:** Nothing to reconfigure in the game. Stalks still work if the bridge is not running.
 - **Cons:** The bridge cannot *prevent* a wrong event, only undo it after the fact — the user
   sees the wrong state flash on screen. Two writers means genuine races against ADR-0001's
   continuous re-assertion. Rejected.
 
 ### Option B: Intercept and hide the physical device at driver level
+
 A filter driver (HidHide / Interception style) blocks the stalk's raw input from reaching the
 game; the bridge re-emits corrected input.
+
 - **Pros:** Total control. Works without touching the game's binding configuration at all, and
   is robust against the user rebinding things by accident.
 - **Cons:** Requires a signed third-party driver as a hard dependency, plus elevation. Adds an
   install-time failure mode that has nothing to do with the actual feature. Forecloses the
-  (deferred) Linux goal for this path. Disproportionate for v1. Rejected — but note the
-  author's JoystickGremlinSharp already integrates HidHide, so this option is cheaper for that
-  codebase than for a standalone one, and should be re-examined if the Q6 reuse question
-  resolves toward it.
+  (deferred) Linux goal for this path. Disproportionate for v1. Rejected — and note that
+  Q6 resolving to a shared library ([ADR-0005](ADR-0005-shared-input-library-as-nuget-package.md))
+  rather than building inside JoystickGremlinSharp means this project does **not** inherit that
+  app's existing HidHide integration for free; the cost stands in full.
 
 ### Option C: Unbind the stalks in-game; the bridge is the only input source
+
 The stalk controls are removed from ETS2's binding configuration entirely. The game only ever
 sees synthetic input from the bridge.
+
 - **Pros:** No driver, no elevation, no third-party dependency. Exactly one writer, so
   ADR-0001 is stable by construction. Simplest thing that fully solves the problem.
 - **Cons:** The stalks do nothing at all when the bridge is not running. Requires a one-time
@@ -61,12 +67,14 @@ routed as momentary pass-through (ADR-0001, control class 2) and do not touch te
 ## Consequences
 
 **Easier:**
+
 - ADR-0001 is safe: one writer, no input races, no double-fire.
 - One place defines the entire stalk. Adding or changing any binding is a profile edit, not a
   split-brain investigation across two systems.
 - No driver, no elevation, no third-party install prerequisite.
 
 **Harder:**
+
 - v1 must route ~28 buttons, not 5 — including buttons that work perfectly well today. Most of
   that is mechanical pass-through, but it is real surface: every one needs a binding entry,
   an injected key, and a smoke test.
@@ -79,8 +87,9 @@ routed as momentary pass-through (ADR-0001, control class 2) and do not touch te
   reinforcing that v1's hand-edited JSON profile is a deliberate deferral with a known cost.
 
 **Follow-up:**
+
 - The binding profile is schema-driven JSON so that a v2 rebinding UI is additive.
 - The game module must detect and warn when stalk controls are still bound in-game, since a
   leftover binding silently reintroduces the second writer this ADR exists to remove.
-- Re-examine Option B if the Q6 reuse question resolves toward building on
-  JoystickGremlinSharp, which already carries the HidHide integration cost.
+- Option B stays rejected: ADR-0005's shared-library shape deliberately excludes JGS's HidHide
+  integration, so reintroducing it would be new cost rather than reuse.

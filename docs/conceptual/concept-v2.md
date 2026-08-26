@@ -1,6 +1,6 @@
 # Application Concept: SimDrivers.ControlStalkBridge
 
-Version: 2.0
+Version: 2.1
 Supersedes: [concept-v1.md](concept-v1.md)
 Date: 2026-08-26
 
@@ -15,7 +15,7 @@ game's input model and the hardware's physical model do not agree, producing fou
 failures:
 
 | # | Symptom | Root cause |
-|---|---------|------------|
+| --- | --------- | ------------ |
 | P1 | Turn indicator latches ON forever and cannot be cancelled from the stalk | Game treats the blinker as an edge-triggered **toggle**; the stalk reports a **position**. A soft lane-change tap toggles it on, and returning to centre sends nothing to turn it off. |
 | P2 | Rotating the headlight switch two detents at once only advances one light mode | Game action is "cycle to next light mode". Two physical transitions inside one game input tick collapse into one cycle. |
 | P3 | Same as P2 for the wiper switch | Same cause. |
@@ -29,7 +29,7 @@ models them as absolute positions.** Nothing reconciles the two.
 
 A Windows desktop application that runs alongside the game and closes the loop:
 
-```
+```text
 MOZA stalks ──HID──> Input Source ──> Binding Profile ──> Reconciler ──> Keyboard Injector ──> ETS2
                                                               ^                                  |
                                                               └────── SCS Telemetry (shared mem) ─┘
@@ -47,7 +47,7 @@ them.
 ## Confirmed Decisions
 
 | # | Decision | ADR |
-|---|----------|-----|
+| --- | ---------- | ----- |
 | D1 | **Hardware is authoritative.** For stateful controls, divergence between physical position and game state is corrected immediately, continuously. | [ADR-0001](../adr/ADR-0001-hardware-position-is-authoritative.md) |
 | D2 | **Sole input source.** All stalk buttons are unbound in the game; the bridge owns and routes every one of them (~28 on the MOZA multi-function stalk). | [ADR-0002](../adr/ADR-0002-bridge-is-sole-stalk-input-source.md) |
 | D3 | **Two control classes.** *Stateful* (indicators, light mode, wipers, cruise) run the reconciliation loop. *Momentary* (high-beam flash, horn, hazard, washer, retarder, …) are stateless pass-through. D1 applies only to stateful controls. | ADR-0001 |
@@ -60,10 +60,12 @@ them.
 | D10 | **Bindings ship as a schema-driven JSON profile** for the MOZA stalk, hand-editable in v1. No in-app rebinding UI yet; the schema exists so v2's UI is additive rather than a rewrite. | — |
 | D11 | **Game modules are a real plugin seam in v1.** Install/uninstall from the app; **restart to apply**. No hot load/unload. No licensing or DRM. | [ADR-0004](../adr/ADR-0004-module-seam-restart-to-apply.md) |
 | D12 | **v1 target is the author's own rig.** No installer, no code signing, no support for untested setups. Public-release engineering is a separate, later plan. | — |
+| D13 | **Shared input infrastructure lives in its own repo**, `DevilDogTG/DevDogs.InputKit`, published as NuGet packages and consumed by both this project and JoystickGremlinSharp. | [ADR-0005](../adr/ADR-0005-shared-input-library-as-nuget-package.md) |
 
 ## Goals
 
 ### v1 (in scope)
+
 - ETS2 only, MOZA multi-function stalk only, Windows only.
 - All five pain points resolved: P1–P5.
 - Full stalk takeover (D2) with a bundled JSON binding profile.
@@ -71,6 +73,7 @@ them.
 - Game detection (Steam / local install) and consented telemetry-plugin installation.
 
 ### Deferred (explicitly not v1)
+
 - Per-module licensing with expiry, and any DRM or licence server.
 - Additional game modules (ATS, BeamNG.drive, Assetto Corsa).
 - Linux support.
@@ -87,32 +90,48 @@ These are unresolved and are the reason the plan opens with a spike rather than 
 Any of them can change the design above.
 
 | # | Question | If the answer is unfavourable |
-|---|----------|-------------------------------|
+| --- | ---------- | ------------------------------- |
 | Q1 | Do the MOZA stalks report **absolute held positions**, or only transition pulses? | If pulses only, D1 is not fully achievable — the bridge cannot recover truth after a missed event or a cold start, and "hardware is authoritative" degrades to "hardware is authoritative as far as we have observed it". |
 | Q2 | Is **wiper position** exposed in SCS telemetry at all? | If not, wipers are open-loop only: the bridge can send paced increments but cannot verify or correct them. A materially weaker guarantee than P1/P4. |
 | Q3 | Is ETS2's blinker **auto-cancel actually toggleable**? | If not, D4 falls back to injection-tracking: the bridge must distinguish state changes it caused from state changes the game caused, which is the hardest code in the project. |
 | Q4 | Does ETS2 expose **absolute bindings** for light mode and wiper steps? | Favourable answer *simplifies*: those two controls skip the reconciliation loop entirely and become direct position→action maps. |
 | Q5 | Which SCS SDK plugin, and **what licence**? | A copyleft licence conflicts with the (deferred) paid-module intent and forces writing our own C++ plugin. |
-| Q6 | Should this be a **standalone app at all**, or a feature of the author's existing JoystickGremlinSharp? | See below — this is the largest open question. |
+| Q6 | Should this be a **standalone app at all**, or a feature of the author's existing JoystickGremlinSharp? | **Resolved 2026-08-26** — shared NuGet library ([ADR-0005](../adr/ADR-0005-shared-input-library-as-nuget-package.md)). Raised Q7. |
+| Q7 | What **licence** does the extracted shared code carry? | **Blocking.** GPL-3.0 propagates across linking, making ControlStalkBridge GPL-3.0 and rendering the deferred paid-module plan unenforceable. |
 
-### Q6: relationship to JoystickGremlinSharp
+### Q6 — resolved: shared library via NuGet
 
 `DevilDogTG/JoystickGremlinSharp` (v12.1.0, shipping) already implements, in C# on Avalonia:
 HID/DirectInput device enumeration and reading, keyboard scancode injection
 (`SendInputKeyboardSimulator`), a JSON profile/binding system, running-process detection for
-auto-activating profiles, HidHide/vJoy integration, and a signed MSI installer.
+auto-activating profiles, HidHide/vJoy integration, and a signed MSI installer — most of this
+concept's non-novel surface.
 
-That is most of this concept's non-novel surface. The genuinely new work here is the **SCS
-telemetry adapter, the reconciler, and the stalk semantics** (D1, D5, D6). Building
-ControlStalkBridge fully standalone means reimplementing a shipped, tested codebase the same
-author already maintains.
+The genuinely new work here is the **SCS telemetry adapter, the reconciler, and the stalk
+semantics** (D1, D5, D6). Rather than duplicate the rest or absorb this project into a general
+remapper, the shared infrastructure is extracted into `DevilDogTG/DevDogs.InputKit` and
+consumed by both products as NuGet packages. See ADR-0005; the extraction manifest and
+setup/sync procedure live in the plan's assets.
 
-Three shapes are possible — standalone duplicate, standalone consumer of extracted shared
-libraries, or a telemetry-aware feature inside JoystickGremlinSharp. This is unresolved and is
-the first gate in the plan.
+Two capabilities InputKit must add that JoystickGremlinSharp does not have: **polled/snapshot
+device state** (D1 needs absolute position reads, not just an event stream) and a
+**fail-closed foreground gate** (D7).
+
+### Q7 — the licensing constraint
+
+JoystickGremlinSharp is **GPL-3.0-only** and declares itself a derivative of WhiteMagic's
+Python JoystickGremlin. Extracting its code without relicensing makes this project GPL-3.0
+too, which is compatible with everything in v1 but not with the deferred per-module licensing
+in `concept-v1.md`. Additionally `dill.dll` is GPL-3.0 (avoided — plain DirectInput 8 suffices)
+and the test suite's FluentAssertions dependency is non-commercial-use-only.
+
+The choice — stay GPL-3.0 and drop monetisation, or relicense the extracted subset permissively
+— must be made before any file is copied.
 
 ## Document Revision
 
 1. v1.0 — Initial requirement and concept.
 2. v2.0 — Design decisions D1–D12 confirmed after requirements grilling; scope split into v1 /
    deferred; open questions Q1–Q6 recorded; licensing deferred out of v1; ADRs referenced.
+3. v2.1 — Q6 resolved to a shared NuGet library (ADR-0005); Q7 added, recording the GPL-3.0
+   licensing constraint that resolution surfaced.

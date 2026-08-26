@@ -17,6 +17,7 @@ Something has to be the source of truth. The alternative to picking one is what 
 two independent state machines that drift apart with no correction path.
 
 Constraints:
+
 - SCS telemetry is read-only. Game state can be observed but not written directly; the only
   way to change it is to synthesise input.
 - Not every control is stateful. High-beam flash, horn, washer and similar are momentary by
@@ -26,21 +27,27 @@ Constraints:
 ## Options Considered
 
 ### Option A: Game state is authoritative; hardware is a set of buttons
+
 Keep today's behaviour and simply remap buttons more carefully.
+
 - **Pros:** Nothing to build beyond a binding table; no telemetry dependency at all.
 - **Cons:** Does not solve any of P1–P4. The lever can still say "left" while the game says
   "off" with no mechanism to notice or correct it. Rejected — it is the status quo.
 
 ### Option B: Hardware position is authoritative, corrected on stalk movement only (edge-triggered)
+
 The bridge drives the game to match the lever whenever the lever *changes*, and otherwise
 leaves game state alone.
+
 - **Pros:** Never fights the game. Cannot oscillate. Desync self-heals on the next stalk move.
 - **Cons:** Between moves, the physical lever and the game can disagree with no correction —
   precisely the failure mode P1 describes. Realism is partial. Rejected by the project owner.
 
 ### Option C: Hardware position is authoritative, re-asserted continuously
+
 Any divergence between physical position and telemetry-reported game state is corrected
 immediately, for as long as it persists.
+
 - **Pros:** Matches a real vehicle exactly — if the lever is left, the blinker is on, full
   stop. Self-healing after game restart, alt-tab, or any missed event. This is the behaviour
   the project exists to deliver.
@@ -79,6 +86,7 @@ Three constraints make it safe:
 ## Consequences
 
 **Easier:**
+
 - P1 and P4 are solved by construction rather than by special-case handling.
 - Recovery is free: on game start, alt-tab return, or bridge restart, re-running the
   comparison re-synchronises everything with no state history required.
@@ -86,6 +94,7 @@ Three constraints make it safe:
   without hardware.
 
 **Harder:**
+
 - The bridge must be the only writer of stateful control state. Any game feature, mod, or
   second input device that mutates the same state will be fought. Each such actor must be
   found and neutralised, as auto-cancel is here.
@@ -97,6 +106,7 @@ Three constraints make it safe:
   (open question Q1), the premise of this ADR is undermined and it must be revisited.
 
 **Follow-up:**
+
 - Spike must answer Q1 (absolute vs pulse reporting), Q2 (wiper observability) and Q3
   (auto-cancel toggleability) before the reconciler is built. Q1 or Q3 answering unfavourably
   requires amending or superseding this ADR.

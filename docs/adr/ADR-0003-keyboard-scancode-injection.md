@@ -12,6 +12,7 @@ the sole input source for ~28 stalk buttons, so whatever mechanism is chosen has
 of them, not just the five reconciled controls.
 
 Requirements:
+
 - At least ~28 distinct, independently bindable actions.
 - Low latency — momentary controls such as high-beam flash must feel instant.
 - Must not require an install-time prerequisite if avoidable (see ADR-0002's reasoning).
@@ -20,7 +21,9 @@ Requirements:
 ## Options Considered
 
 ### Option A: Keyboard scancode injection (`SendInput`)
+
 Synthesise key events that the game has bound to its actions.
+
 - **Pros:** No driver, no elevation, no prerequisite. Far more distinct keys than the 28
   needed. Direct Linux equivalent later via `uinput`. The author's JoystickGremlinSharp
   already has a proven implementation (`SendInputKeyboardSimulator`) including a complete
@@ -29,20 +32,25 @@ Synthesise key events that the game has bound to its actions.
   bridge types into a browser. Requires a hard foreground-window gate.
 
 ### Option B: Virtual gamepad via vJoy
+
 Present a virtual joystick device the game binds natively.
+
 - **Pros:** Up to 128 buttons. Input is delivered to the device, not the focused window, so
   there is no focus-leak class of bug at all. Feels native in a sim.
 - **Cons:** A third-party signed driver becomes a hard install dependency — the exact cost
   ADR-0002 rejected. Windows-only. vJoy is aging and unmaintained relative to alternatives.
 
 ### Option C: Virtual gamepad via ViGEm (X360 / DS4 emulation)
+
 Modern, better-maintained equivalent of Option B.
+
 - **Pros:** Same focus independence as vJoy, actively maintained.
 - **Cons:** An emulated X360 pad exposes ~11 buttons and a DS4 ~14 — **not enough for a
   28-button full takeover.** Would have to be combined with keyboard injection anyway, giving
   two backends and the driver dependency. Rejected on button count.
 
 ### Option D: Hybrid — gamepad for stateful controls, keyboard for the rest
+
 - **Pros:** Best mechanism per control class.
 - **Cons:** Two injection backends to build, test and support from day one, plus the driver
   dependency, for no benefit v1 can articulate. Rejected as premature.
@@ -60,12 +68,14 @@ re-sync of every stateful control against current hardware position, per ADR-000
 ## Consequences
 
 **Easier:**
+
 - Zero install prerequisites; the app is copy-and-run, matching the v1 "works on my rig" bar.
 - Deferred Linux support has a real path (`uinput`) rather than a rewrite.
-- Potentially reusable from JoystickGremlinSharp rather than written from scratch (open
-  question Q6).
+- Not written from scratch: `SendInputKeyboardSimulator` is extracted into the shared
+  `DevDogs.InputKit.Windows` package per [ADR-0005](ADR-0005-shared-input-library-as-nuget-package.md).
 
 **Harder:**
+
 - **Focus leak is the headline risk of this decision.** A bug in the gate types stalk input
   into whatever else is on screen. The gate needs test coverage and a fail-closed default:
   when foreground state is unknown, do not inject.
@@ -78,7 +88,8 @@ re-sync of every stateful control against current hardware position, per ADR-000
 - Keyboard input is global; another application that also injects or grabs keys can interfere.
 
 **Follow-up:**
+
 - Define the reserved key block in the binding profile schema and document the collision risk.
-- Foreground detection needs an explicit fail-closed unit test.
-- If Q6 resolves toward reusing JoystickGremlinSharp, adopt `SendInputKeyboardSimulator`
-  rather than reimplementing it.
+- Foreground detection needs an explicit fail-closed unit test. Note that JoystickGremlinSharp
+  has **no** foreground gate — it injects unconditionally — so this is new code in InputKit,
+  not something the extraction brings along (ADR-0005).
