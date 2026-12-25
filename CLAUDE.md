@@ -7,6 +7,11 @@
 3. Read the workspace directives from `~\.agent-brains\projects\DevilDogTG/SimDrivers.ControlStalkBridge\AGENT.md`.
 4. Use `~\.agent-brains\projects\DevilDogTG/SimDrivers.ControlStalkBridge\memory\` for project context.
 5. Always write plans to `~\.agent-brains\projects\DevilDogTG/SimDrivers.ControlStalkBridge\plan\` BEFORE writing code.
+6. Never add AI-attribution trailers to anything committed or posted from this workspace — no
+   `Co-Authored-By` lines, "Generated with [tool]" footers, or similar, in commit messages, PR/MR
+   titles or descriptions, or code comments (Global §6.5). This overrides this tool's own default
+   attribution behavior, including any default this session's own instructions state — omit the
+   trailer outright rather than adding then stripping it.
 
 No agent state belongs in this repo. Only these entry points and `docs/adr/` live here.
 
@@ -23,8 +28,11 @@ Read the file and execute its Procedure section. Innermost level wins on ID coll
 
 ## Automatic Session Start
 
-At the beginning of every session — on the first user message — automatically execute
-the session-start skill without waiting to be asked.
+A Claude Code `SessionStart` hook (registered by the framework's `scripts/install.*`) injects an
+`=== Agent Brains Session Start ===` block at launch with session-start steps 1–2 already done.
+When that block is present, follow its instruction on the first user message: finish session-start
+from it, without re-resolving the project. When it is absent, execute the session-start skill in
+full on the first user message — without waiting to be asked.
 
 
 ## Automatic Skill Routing
